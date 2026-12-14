@@ -129,43 +129,24 @@ def main():
              str(r["full_energy_window"]),efficiency(r["detected"],r["events"]),
              efficiency(r["full_energy_window"],r["events"])] for r in records]
     table_png(headers, rows, args.res/"summary_table.png")
-    description = (
-        "Точечный изотропный источник (4π), по одному γ-кванту на событие. "
-        "Al: 3 × 3 см², толщина 1 мм; NaI: диаметр 4 см, длина 6 см. "
-        "Расстояния 5 мм отсчитываются от поверхностей Al. "
-        "Источник z = −5,5 мм, Al: −0,5…+0,5 мм; NaI: +5,5…+65,5 мм. "
-        "Между источником и передней гранью NaI — 11 мм. Мир заполнен воздухом."
-    )
-    method = (
-        f"Сигнал — сумма энерговыделения всех частиц события в NaI, в кэВ. "
-        f"Ширина бина {args.bin_width:g} кэВ. События с нулевым сигналом сохраняются. "
-        "ε = N(Edep > 0)/N; ε пика = N(|Edep − Eγ| ≤ 1 кэВ)/N. "
-        "Ошибки — биномиальные оценки 1σ; знаменатель включает все изотропно испущенные кванты. "
-        "Интервал пика — численный критерий, а не заданное разрешение прибора. "
-        "NaI без оптического транспорта, фотодетектора, электроники и искусственного размытия. "
-        "Используется G4EmLivermorePhysics с флуоресценцией и Оже-электронами; production cut 0,01 мм. "
-        "Cs-137 и K-40 здесь обозначают энергии линий: распады и вероятности ветвления не моделируются."
-    )
-    interpretation = (
-        "Пик полной энергии соответствует событиям, где почти вся энергия γ-кванта осталась в NaI; "
-        "комптоновский континуум — частичному энерговыделению. "
-        "Вертикальные линии края рассчитаны для одиночного комптоновского рассеяния на свободном "
-        "покоящемся электроне; многократные взаимодействия могут давать события выше этого края. "
-        "При 1461 кэВ возможно рождение пар; 950 и 439 кэВ — приблизительные позиции "
-        "одинарного и двойного escape-пиков, но наличие выраженных пиков по одной теории не утверждается. "
-        "Нулевой сигнал не означает только промах: возможны пролёт без взаимодействия и потери вне NaI. "
-        "Узкая полноэнергетическая линия в идеальной модели не измеряет экспериментальное FWHM. "
-        "Сравнение с вариантом без Al не проводилось, поэтому количественный эффект фильтра не определён."
-    )
-    landmarks = [f"{r['energy_keV']} кэВ: комптоновский край {r['compton_edge_keV']:.2f} кэВ; "
-                 f"энергия фотона после обратного рассеяния {r['backscatter_energy_keV']:.2f} кэВ."
-                 for r in records]
-    geometry_note = (
-        f"Геометрическая доля прямых направлений на переднюю грань без ослабления "
-        f"Ω/(4π) = (1 − d/√(d² + R²))/2 ≈ {100*GEOMETRIC_ACCEPTANCE:.3f}% "
-        "при d = 11 мм и R = 20 мм. Это проверка масштаба геометрического фактора, "
-        "а не предсказание эффективности с учётом взаимодействий."
-    )
+    counts = {r["events"] for r in records}
+    statistics = (f"по {records[0]['events']:,} квантов на каждую энергию" if len(counts) == 1
+                  else "; ".join(f"{r['energy_keV']} кэВ — {r['events']:,} квантов" for r in records))
+    parameters = [
+        ("Детектор", "NaI, цилиндр диаметром 4 см и длиной 6 см"),
+        ("Пластинка перед ним", "алюминий 3 × 3 см, толщина 1 мм"),
+        ("Зазоры", "источник — Al: 5 мм; Al — детектор: 5 мм, от поверхностей Al"),
+        ("Источник", "точечный, излучает во все стороны; одна частица на событие"),
+        ("Энергии γ-квантов", "661 и 1461 кэВ"),
+        ("Статистика", statistics.replace(",", " ")),
+        ("Сигнал", "энергия, оставленная всеми частицами события в NaI, в кэВ"),
+        ("Шаг гистограммы", f"{args.bin_width:g} кэВ; нулевые сигналы тоже учитываются"),
+        ("Эффективность регистрации", "доля всех испущенных квантов, оставивших ненулевой сигнал"),
+        ("Эффективность пика", "доля всех испущенных квантов с сигналом в пределах ±1 кэВ от исходной энергии"),
+        ("Ошибки в таблице", "статистические, 1σ"),
+        ("Физика", "Livermore, включая флуоресценцию и Оже-электроны; порог рождения вторичных частиц задаётся по пробегу 0,01 мм"),
+        ("Упрощения", "без полного радиоактивного распада, оптики, фотодетектора, электроники и размытия спектра; окно ±1 кэВ не является разрешением прибора"),
+    ]
     runtime = args.data/"run_info.txt"
     runtime_text = runtime.read_text(encoding="utf-8") if runtime.is_file() else "Нет run_info.txt"
     metadata = dict(created_utc=datetime.now(timezone.utc).isoformat(), data=str(args.data.resolve()),
@@ -173,27 +154,25 @@ def main():
                     geometric_acceptance=GEOMETRIC_ACCEPTANCE, runtime=runtime_text, spectra=records)
     (args.res/"summary.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     title = "Гамма-спектрометрия: NaI и алюминиевая пластинка"
-    md = [f"# {title}", "", "## Модель", "", description, "", "## Метод", "", method,
-          "", "## Результаты", "", "| " + " | ".join(headers) + " |",
-          "|" + "---|"*len(headers)]
+    md = [f"# {title}", "", "## Параметры расчёта", ""]
+    md.extend(f"- **{label}:** {value}." for label, value in parameters)
+    md.extend(["", "## Результаты", "", "| " + " | ".join(headers) + " |",
+               "|" + "---|"*len(headers)])
     md.extend("| " + " | ".join(row) + " |" for row in rows)
     md.extend(["", "![Все события](spectra_all.png)", "", "![Ненулевой сигнал](spectra_detected.png)",
-               "", "## Интерпретация", "", interpretation, "", geometry_note, ""] + landmarks +
-              ["", "## Окружение", "", "```text", runtime_text.rstrip(), "```", ""])
+               "", "## Окружение", "", "```text", runtime_text.rstrip(), "```", ""])
     (args.res/"RESULTS.md").write_text("\n".join(md),encoding="utf-8")
-    def paragraph(text):
-        return "<p>"+html.escape(text)+"</p>"
     table = "<table><thead><tr>"+"".join("<th>"+html.escape(h)+"</th>" for h in headers)+"</tr></thead><tbody>"
     table += "".join("<tr>"+"".join("<td>"+html.escape(c)+"</td>" for c in row)+"</tr>" for row in rows)
     table += "</tbody></table>"
     document = """<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Гамма-спектрометрия</title><style>
 body{font:16px/1.55 Arial,sans-serif;color:#172536;max-width:1200px;margin:32px auto;padding:0 20px}h1{font-size:27px}h2{margin-top:28px}table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{border:1px solid #bdc9d5;padding:9px 12px;text-align:center;white-space:nowrap}th{background:#e5edf5}.table-wrap{overflow-x:auto}img{max-width:100%;height:auto}pre{white-space:pre-wrap;background:#f4f6f8;padding:14px}@media print{body{margin:0;font-size:11px}td,th{padding:5px}img,tr{break-inside:avoid}}
 </style><body>"""
-    document += "<h1>"+html.escape(title)+"</h1><h2>Модель</h2>"+paragraph(description)
-    document += "<h2>Метод</h2>"+paragraph(method)+"<h2>Результаты</h2><div class='table-wrap'>"+table+"</div>"
+    document += "<h1>"+html.escape(title)+"</h1><h2>Параметры расчёта</h2><ul>"
+    document += "".join("<li><strong>"+html.escape(label)+":</strong> "+html.escape(value)+".</li>"
+                        for label, value in parameters)+"</ul>"
+    document += "<h2>Результаты</h2><div class='table-wrap'>"+table+"</div>"
     document += '<img src="spectra_all.png" alt="Все события"><img src="spectra_detected.png" alt="Ненулевой сигнал">'
-    document += "<h2>Интерпретация</h2>"+paragraph(interpretation)+paragraph(geometry_note)
-    document += "".join(paragraph(line) for line in landmarks)
     document += "<h2>Окружение</h2><pre>"+html.escape(runtime_text)+"</pre></body></html>"
     (args.res/"RESULTS.html").write_text(document,encoding="utf-8")
     print(f"Готово: {args.res/'RESULTS.html'}; таблица: {args.res/'summary_table.png'}")
