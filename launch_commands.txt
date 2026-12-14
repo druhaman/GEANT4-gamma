@@ -1,0 +1,90 @@
+ГАММА-СПЕКТРОМЕТРИЯ: КОМАНДЫ ДЛЯ LINUX / WSL
+================================================
+Нужны Geant4 11 с G4EMLOW, CMake >= 3.16, C++17, Make/Ninja.
+Для отчёта нужны Python 3, numpy и matplotlib. На Linux WSL не нужен.
+
+1. ПЕРВОЕ КЛОНИРОВАНИЕ, СБОРКА И ПРОВЕРКА
+------------------------------------------------
+   git clone https://github.com/druhaman/GEANT4-gamma.git "$HOME/GEANT4-gamma" &&
+   cd "$HOME/GEANT4-gamma" &&
+   bash build.sh &&
+   bash run.sh test.mac
+
+Тест: по 2000 событий на каждую энергию. CSV начинаются с test_.
+Проект самостоятельный; GEANT4-calo для запуска не нужен.
+
+2. ОБНОВИТЬ СУЩЕСТВУЮЩИЙ КЛОН
+------------------------------------------------
+   cd "$HOME/GEANT4-gamma" &&
+   git pull --ff-only &&
+   bash run.sh test.mac
+
+3. ПОЛНЫЙ РАСЧЁТ И ОТЧЁТ (ПО 100000 СОБЫТИЙ)
+------------------------------------------------
+   cd "$HOME/GEANT4-gamma" &&
+   bash run_all.sh 100000
+
+Быстрая проверка всей цепочки (по 10000 событий):
+
+   cd "$HOME/GEANT4-gamma" &&
+   bash run_all.sh 10000
+
+Отчёт: ~/GEANT4-gamma/results/RESULTS.html.
+Таблица: results/summary_table.png.
+Графики: results/spectra_all.png и results/spectra_detected.png.
+Данные: build-local/out/. Журнал: build-local/spectra.log.
+Повторный полный запуск заменяет основные CSV и отчёт.
+
+4. ТОЛЬКО СБОРКА
+------------------------------------------------
+   cd "$HOME/GEANT4-gamma" &&
+   bash build.sh
+
+5. ПЕРЕСОЗДАТЬ ОТЧЁТ БЕЗ МОДЕЛИРОВАНИЯ
+------------------------------------------------
+После полного расчёта:
+
+   cd "$HOME/GEANT4-gamma" &&
+   python3 analysis/analyze.py --data build-local/out --res results
+
+После test.mac, в отдельную папку:
+
+   cd "$HOME/GEANT4-gamma" &&
+   python3 analysis/analyze.py --data build-local/out --prefix test --expected 2000 --res results/test
+
+6. ВИЗУАЛИЗАЦИЯ
+------------------------------------------------
+Требуются драйверы UI/Vis и графическая сессия Linux/WSLg.
+
+   cd "$HOME/GEANT4-gamma" &&
+   bash run.sh
+
+7. РАСЧЁТ БЕЗ ГРАФИЧЕСКИХ ДРАЙВЕРОВ
+------------------------------------------------
+   cd "$HOME/GEANT4-gamma" &&
+   WITH_GEANT4_UIVIS=OFF bash run_all.sh 100000
+
+8. ЕСЛИ GEANT4 НЕ НАЙДЕН АВТОМАТИЧЕСКИ
+------------------------------------------------
+Для обычной установки выполните блок и введите настоящий путь на этом ПК:
+
+   read -r -p "Полный путь к geant4.sh: " GEANT4_ENV
+   export GEANT4_ENV
+   cd "$HOME/GEANT4-gamma" &&
+   bash build.sh
+
+Для Conda/Micromamba сначала активируйте своё окружение с Geant4.
+Подробные требования и локальные настройки: README.md, env.local.sh.example.
+
+9. АРХИВ ИСХОДНИКОВ
+------------------------------------------------
+   cd "$HOME/GEANT4-gamma" &&
+   python3 tools/package_source.py
+
+Архив: dist/GammaSpectrometry-source.zip. После распаковки откройте терминал
+в GammaSpectrometry и выполните bash build.sh, затем bash run_all.sh.
+Для ZIP из GitHub папка будет называться GEANT4-gamma-main.
+Из архива выполняйте команды bash/python3 из его корня, без строк cd выше.
+
+Все пути к данным здесь предполагают стандартный BUILD_DIR=build-local.
+При изменении BUILD_DIR подставьте его каталог out при отдельном анализе.

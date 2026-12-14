@@ -1,0 +1,14 @@
+/control/verbose 0
+/run/verbose 0
+/event/verbose 0
+/tracking/verbose 0
+/random/setSeeds 314159265 271828183
+/run/initialize
+/run/printProgress 0
+/gun/energy 661 keV
+/analysis/setFileName out/{label}_661
+/run/beamOn {nev}
+/random/setSeeds 161803399 141421357
+/gun/energy 1461 keV
+/analysis/setFileName out/{label}_1461
+/run/beamOn {nev}

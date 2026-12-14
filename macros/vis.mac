@@ -1,0 +1,12 @@
+/random/setSeeds 314159265 271828183
+/run/initialize
+/vis/open
+/vis/drawVolume
+/vis/viewer/set/viewpointThetaPhi 75 30 deg
+/vis/viewer/set/style surface
+/vis/viewer/set/autoRefresh true
+/vis/scene/add/axes 0 0 0 2 cm
+/vis/scene/add/trajectories smooth
+/vis/scene/endOfEventAction accumulate 30
+/gun/energy 661 keV
+/run/beamOn 30

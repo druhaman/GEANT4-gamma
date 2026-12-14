@@ -1,0 +1,7 @@
+/control/verbose 0
+/random/setSeeds 161803399 141421357
+/run/initialize
+/run/printProgress 0
+/gun/energy 1461 keV
+/analysis/setFileName out/spectra_1461
+/run/beamOn 100000

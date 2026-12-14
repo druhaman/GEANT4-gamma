@@ -1,0 +1,4 @@
+# Production: two independent monoenergetic samples, no decay branching weights.
+/control/alias nev 100000
+/control/alias label spectra
+/control/execute spectra_common.mac

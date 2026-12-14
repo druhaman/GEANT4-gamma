@@ -1,0 +1,3 @@
+/control/alias nev 2000
+/control/alias label test
+/control/execute spectra_common.mac
